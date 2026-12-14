@@ -6,7 +6,32 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+function vercelProxyConfig() {
+  const apiOrigin = process.env["SHAY_SETT_API_ORIGIN"]?.trim();
+  if (!apiOrigin) return undefined;
+
+  const upstream = new URL(apiOrigin);
+  if (
+    upstream.protocol !== "https:" ||
+    (apiOrigin !== upstream.origin && apiOrigin !== upstream.origin + "/")
+  ) {
+    throw new Error("SHAY_SETT_API_ORIGIN must be an HTTPS origin without a path or credentials.");
+  }
+  return {
+    preset: "vercel",
+    routeRules: {
+      "/api/v1/**": {
+        proxy: upstream.origin + "/api/v1/**",
+        headers: { "cache-control": "no-store" },
+      },
+    },
+  };
+}
+
+const nitro = vercelProxyConfig();
+
 export default defineConfig({
+  ...(nitro ? { nitro } : {}),
   vite: {
     server: {
       port: 3000,
